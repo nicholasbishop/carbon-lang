@@ -232,15 +232,35 @@ static auto CreateClassTemplateSpecializationDecl(
   return class_template_specialization_decl;
 }
 
+// TODO: doc
+static auto GetGenericBindingsWithoutEnclosing(
+    Context& context, SemIR::GenericId generic_id,
+    SemIR::SpecificId scope_specific_id) -> llvm::ArrayRef<SemIR::InstId> {
+  if (!generic_id.has_value()) {
+    return llvm::ArrayRef<SemIR::InstId>();
+  }
+
+  const auto& generic = context.generics().Get(generic_id);
+  auto bindings = context.inst_blocks().Get(generic.bindings_id);
+
+  if (!scope_specific_id.has_value()) {
+    return bindings;
+  }
+
+  const auto& scope_specific = context.specifics().Get(scope_specific_id);
+  const auto& scope_generic = context.generics().Get(scope_specific.generic_id);
+  auto scope_bindings = context.inst_blocks().Get(scope_generic.bindings_id);
+
+  return bindings.drop_front(scope_bindings.size());
+}
+
 // Export the bindings in a generic as a `clang::TemplateParameterList`.
 static auto ExportGenericBindings(Context& context, SemIR::LocId loc_id,
-                                  SemIR::GenericId generic_id,
+                                  llvm::ArrayRef<SemIR::InstId> bindings,
                                   clang::DeclContext* decl_context)
     -> clang::TemplateParameterList* {
   auto clang_loc = GetCppLocation(context, loc_id);
 
-  const auto& generic = context.generics().Get(generic_id);
-  auto bindings = context.inst_blocks().Get(generic.bindings_id);
   llvm::SmallVector<clang::NamedDecl*> template_param_decls;
 
   // Create `clang::TemplateTypeParmDecl`s for each of the generic's bindings.
@@ -297,9 +317,13 @@ static auto ExportParameterizedClassToCppInDeclContext(
     return cast<clang::ClassTemplateDecl>(clang_decl->decl());
   }
 
+  // TODO: use GetGenericBindingsWithoutEnclosing.
+  auto bindings = context.inst_blocks().Get(
+      context.generics().Get(class_info.generic_id).bindings_id);
+
   SemIR::LocId loc_id(decl_id);
-  auto* template_param_list = ExportGenericBindings(
-      context, loc_id, class_info.generic_id, decl_context);
+  auto* template_param_list =
+      ExportGenericBindings(context, loc_id, bindings, decl_context);
   if (!template_param_list) {
     return nullptr;
   }
@@ -1898,12 +1922,13 @@ auto ExportFunctionSpecializationToCpp(
 //
 // Returns nullptr if an error occurs.
 static auto ExportGenericFunctionToCpp(Context& context, SemIR::LocId loc_id,
-                                       const FunctionInfo& callee)
+                                       const FunctionInfo& callee,
+                                       llvm::ArrayRef<SemIR::InstId> bindings)
     -> clang::FunctionTemplateDecl* {
   auto clang_loc = GetCppLocation(context, loc_id);
 
-  auto* template_param_list = ExportGenericBindings(
-      context, loc_id, callee.function.generic_id, callee.decl_context);
+  auto* template_param_list =
+      ExportGenericBindings(context, loc_id, bindings, callee.decl_context);
   if (!template_param_list) {
     return nullptr;
   }
@@ -1928,13 +1953,15 @@ static auto ExportFunctionToCpp(Context& context, SemIR::LocId loc_id,
                                 SemIR::FunctionId callee_function_id,
                                 SemIR::SpecificId scope_specific_id)
     -> clang::NamedDecl* {
-  if (context.functions()
-          .Get(callee_function_id)
-          .has_pending_deduced_return_type()) {
+  const auto& function = context.functions().Get(callee_function_id);
+  if (function.has_pending_deduced_return_type()) {
     context.TODO(loc_id,
                  "export of function before its return type is deduced");
     return nullptr;
   }
+
+  auto bindings = GetGenericBindingsWithoutEnclosing(
+      context, function.generic_id, scope_specific_id);
 
   auto target = BuildFunctionInfo(
       context, loc_id, callee_function_id,
@@ -1949,12 +1976,12 @@ static auto ExportFunctionToCpp(Context& context, SemIR::LocId loc_id,
     return nullptr;
   }
 
-  if (target->function.generic_id.has_value()) {
+  if (!bindings.empty()) {
     if (target->export_as_constructor || target->self_param.has_value()) {
       context.TODO(loc_id, "support exporting generic member functions");
       return nullptr;
     }
-    return ExportGenericFunctionToCpp(context, loc_id, *target);
+    return ExportGenericFunctionToCpp(context, loc_id, *target, bindings);
   }
 
   return ExportNonGenericFunctionToCpp(context, loc_id, *target);
