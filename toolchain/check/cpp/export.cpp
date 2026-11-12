@@ -1944,6 +1944,15 @@ static auto ExportGenericFunctionToCpp(Context& context, SemIR::LocId loc_id,
       function_decl->getDeclName(), template_param_list, function_decl);
   function_decl->setDescribedFunctionTemplate(template_decl);
 
+  if (auto* parent_class =
+          dyn_cast<clang::CXXRecordDecl>(callee.decl_context)) {
+    // Map Carbon access to C++ access.
+    const auto& class_info = GetClassInfoForClangDecl(context, parent_class);
+    const auto& class_scope = context.name_scopes().Get(class_info.scope_id);
+    SetCppClassMemberAccess(class_scope, callee.function.name_id,
+                            template_decl);
+  }
+
   return template_decl;
 }
 
