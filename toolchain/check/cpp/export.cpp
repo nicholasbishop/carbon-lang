@@ -1177,6 +1177,15 @@ static auto BuildCppFunctionDecl(
         /*UsesFPIntrin=*/false,
         /*isInline=*/false, /*isImplicitlyDeclared=*/false,
         clang::ConstexprSpecKind::Unspecified);
+  } else if (auto* record_decl = dyn_cast<clang::CXXRecordDecl>(decl_context)) {
+    function_decl = clang::CXXMethodDecl::Create(
+        context.ast_context(), record_decl, /*StartLoc=*/clang_loc,
+        clang::DeclarationNameInfo{declaration_name, clang_loc},
+        cpp_function_type, tinfo,
+        // TODO: handle non-static methods.
+        clang::SC_Static,
+        /*UsesFPIntrin=*/false, /*isInline=*/false,
+        clang::ConstexprSpecKind::Unspecified, /*EndLoc=*/clang_loc);
   } else {
     function_decl = clang::FunctionDecl::Create(
         context.ast_context(), decl_context,
