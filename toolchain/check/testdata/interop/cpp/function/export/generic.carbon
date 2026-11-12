@@ -122,14 +122,6 @@ library "[[@TEST_NAME]]";
 import Cpp;
 
 class EnclosingA(T: type) {
-  // CHECK:STDERR:        ╭─┤ fail_todo_enclosing_generic.carbon:[[@LINE+8]]:3
-  // CHECK:STDERR: ->     │   fn MemberF[U: type](x: T, y: U);
-  // CHECK:STDERR:        ·   ┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // CHECK:STDERR:        ·   ┗━━┫ error: semantics TODO:
-  // CHECK:STDERR:        ·      ┃        `support exporting member functions of parameterized classes`
-  // CHECK:STDERR:        ·      ┃        [SemanticsTodo]
-  // CHECK:STDERR:        ╰────
-  // CHECK:STDERR:
   fn MemberF[U: type](x: T, y: U);
 }
 alias EnclosingB = EnclosingA(i32);
@@ -140,12 +132,14 @@ void CallEnclosingF() {
   // is to test a generic function within an enclosing generic scope.
   //
   Carbon::EnclosingB b;
-  // CHECK:STDERR:        ╭─┤ fail_todo_enclosing_generic.carbon:[[@LINE+7]]:5
+  // CHECK:STDERR:        ╭─┤ fail_todo_enclosing_generic.carbon:[[@LINE+13]]:3
+  // CHECK:STDERR:        │   fn MemberF[U: type](x: T, y: U);
+  // CHECK:STDERR:        ·                                  ┬
+  // CHECK:STDERR:        ·                                  ╰──┤ candidate template ignored: couldn't infer
+  // CHECK:STDERR:        ·                                     │ template argument 'U'
+  // CHECK:STDERR:        ·                                     │ [CppInteropParseNote]
+  // CHECK:STDERR:        ┆
   // CHECK:STDERR: ->     │   b.MemberF(1, 2);
-  // CHECK:STDERR:        ·   ━ ┳
-  // CHECK:STDERR:        ·     ┗━━┫ error: no member named 'MemberF' in 'Carbon::Main::EnclosingA<int>'
-  // CHECK:STDERR:        ·        ┃        [CppInteropParseError]
-  // CHECK:STDERR:        ╰────
   // CHECK:STDERR:
   b.MemberF(1, 2);
 }

@@ -1319,10 +1319,7 @@ static auto BuildCppFunctionDeclForGenericCarbonFn(Context& context,
 
   // TODO: provide the decl context corresponding to the Carbon generic
   // function.
-  auto* decl_context = callee.export_as_constructor
-                           ? callee.decl_context
-                           : context.ast_context().getTranslationUnitDecl();
-  return BuildCppFunctionDecl(context, decl_context, loc_id,
+  return BuildCppFunctionDecl(context, callee.decl_context, loc_id,
                               callee.GetCppName(context), cpp_param_types,
                               cpp_default_values, cpp_return_type,
                               callee.export_as_constructor);
