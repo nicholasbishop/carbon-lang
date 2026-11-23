@@ -34,6 +34,25 @@ fn Run() {
   Cpp.F();
 }
 
+// --- generic_class_method_call.carbon
+library "[[@TEST_NAME]]";
+import Cpp;
+
+class ClassWithMethod(T: type) {
+  fn M(unused ref self) {}
+}
+
+inline Cpp '''
+void FMethodCall() {
+  Carbon::ClassWithMethod<int> c;
+  c.M();
+}
+''';
+
+fn Run() {
+  Cpp.FMethodCall();
+}
+
 // CHECK:STDOUT: ; ---
 // CHECK:STDOUT: ; ModuleID = 'generic_class.carbon'
 // CHECK:STDOUT: source_filename = "generic_class.carbon"
