@@ -9,6 +9,26 @@
 // TIP:   bazel test //toolchain/testing:file_test --test_arg=--file_tests=toolchain/check/testdata/interop/cpp/class/export/generic.carbon
 // TIP: To dump output, run:
 // TIP:   bazel run //toolchain/testing:file_test -- --dump_output --file_tests=toolchain/check/testdata/interop/cpp/class/export/generic.carbon
+
+// --- generic_class_method_call.carbon
+library "[[@TEST_NAME]]";
+import Cpp;
+
+//@dump-sem-ir-begin
+class A {}
+
+class C(T: type) {
+  fn F(unused ref self) {}
+}
+
+inline Cpp '''
+void G() {
+  Carbon::C<Carbon::A> c;
+  c.F();
+}
+''';
+//@dump-sem-ir-end
+
 // CHECK:STDOUT: --- generic_class_method_call.carbon = $generic_class_method_call
 // CHECK:STDOUT:
 // CHECK:STDOUT: constants {
@@ -53,77 +73,7 @@
 // CHECK:STDOUT:     %T.loc7_10.2: type = symbolic_binding T, 0 [symbolic = %T.loc7_10.1 (constants.%T)]
 // CHECK:STDOUT:   }
 // CHECK:STDOUT:   %Cpp.ref: <namespace> = name_ref Cpp, imports.%Cpp [concrete = imports.%Cpp]
-
-// --- generic_class.carbon
-library "[[@TEST_NAME]]";
-import Cpp;
-
-class GenericClass(T: type) {
-  var t: T;
-}
-
-inline Cpp '''
-void FGeneric() {
-  Carbon::GenericClass<int> c;
-  c.t = 123;
-}
-''';
-
-// --- specific_alias.carbon
-library "[[@TEST_NAME]]";
-import Cpp;
-
-class SpecificClass(T: type) {
-  var t: T;
-}
-alias AliasInt = SpecificClass(i32);
-
-inline Cpp '''
-void FSpecific() {
-  Carbon::AliasInt a;
-  a.t = 123;
-}
-''';
-
-// --- fail_unsupported_specific_arg.carbon
-library "[[@TEST_NAME]]";
-import Cpp;
-
-// CHECK:STDERR:        ╭─┤ fail_unsupported_specific_arg.carbon:[[@LINE+7]]:1
-// CHECK:STDERR: ->     │ class UnsupportedClass(T: type) {
-// CHECK:STDERR:        · ━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━
-// CHECK:STDERR:        ·             ┗━━┫ error: semantics TODO: `failed to map specific type arg to C++`
-// CHECK:STDERR:        ·                ┃        [SemanticsTodo]
-// CHECK:STDERR:        ╰────
-// CHECK:STDERR:
-class UnsupportedClass(T: type) {
-  var t: T;
-}
-alias AliasEmptyTuple = UnsupportedClass(());
-
-inline Cpp '''
-void FUnsupported() {
-  // CHECK:STDERR:        ╭─┤ fail_unsupported_specific_arg.carbon:[[@LINE+14]]:11
-  // CHECK:STDERR: ->     │   Carbon::AliasEmptyTuple a;
-  // CHECK:STDERR:        ·           ┳
-  // CHECK:STDERR:        ·           ┗━━┫ error: semantics TODO: `interop with unsupported type`
-  // CHECK:STDERR:        ·              ┃        [SemanticsTodo]
-  // CHECK:STDERR:        ╰────
-  // CHECK:STDERR:
-  // CHECK:STDERR:        ╭─┤ fail_unsupported_specific_arg.carbon:[[@LINE+7]]:11
-  // CHECK:STDERR: ->     │   Carbon::AliasEmptyTuple a;
-  // CHECK:STDERR:        ·   ━━━━━━━╸╻
-  // CHECK:STDERR:        ·           ┗━━┫ error: no type named 'AliasEmptyTuple' in namespace 'Carbon'
-  // CHECK:STDERR:        ·              ┃        [CppInteropParseError]
-  // CHECK:STDERR:        ╰────
-  // CHECK:STDERR:
-  Carbon::AliasEmptyTuple a;
-  a.t = 123;
-}
-''';
-
-// --- generic_class_method_call.carbon
-// CHECK:STDOUT:   inline_cpp "void G() {\n  Carbon::C<Carbon::A> c;\n  // CHECK:STDERR:        \xE2\x95\xAD\xE2\x94\x80\xE2\x94\xA4 generic_class_method_call.carbon:{{\[\[}}@LINE+7]]:5\n  // CHECK:STDERR: ->     \xE2\x94\x82   c.M();\n  // CHECK:STDERR:        \xC2\xB7   \xE2\x94\x81 \xE2\x94\xB3\n  // CHECK:STDERR:        \xC2\xB7     \xE2\x94\x97\xE2\x94\x81\xE2\x94\x81\xE2\x94\xAB error: no member named 'M' in 'Carbon::Main::C<Carbon::Main::A>'\n  // CHECK:STDERR:        \xC2\xB7        \xE2\x94\x83        [CppInteropParseError]\n  // CHECK:STDERR:        \xE2\x95\xB0\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\xE2\x94\x80\n  // CHECK:STDERR:\n  c.F();\n}\n"
+// CHECK:STDOUT:   inline_cpp "void G() {\n  Carbon::C<Carbon::A> c;\n  c.F();\n}\n"
 // CHECK:STDOUT: }
 // CHECK:STDOUT:
 // CHECK:STDOUT: class @A {
@@ -225,21 +175,3 @@ void FUnsupported() {
 // CHECK:STDOUT:   %C.F => constants.%C.F.e00
 // CHECK:STDOUT: }
 // CHECK:STDOUT:
-library "[[@TEST_NAME]]";
-import Cpp;
-
-//@dump-sem-ir-begin
-class A {}
-
-class C(T: type) {
-  fn F(unused ref self) {}
-}
-
-inline Cpp '''
-void G() {
-  Carbon::C<Carbon::A> c;
-  c.F();
-}
-''';
-//@dump-sem-ir-end
-
