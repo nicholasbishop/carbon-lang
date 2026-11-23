@@ -302,6 +302,8 @@ auto PerformThunkCall(Context& context, SemIR::LocId loc_id,
                      /*is_desugared=*/true);
 }
 
+static void DoNothing() {}
+
 // Build a call to a function that forwards the arguments of the enclosing
 // function, for use when constructing a thunk. `param_pattern_ids` contains the
 // parameter patterns of `function_id`. If `override_self_type_id` is not
@@ -319,8 +321,11 @@ static auto BuildThunkCall(Context& context, SemIR::FunctionId function_id,
   auto loc_id = SemIR::LocId(callee_id);
   auto callee_type = context.types().GetAs<SemIR::FunctionType>(
       context.insts().Get(callee_id).type_id());
-  if (!specific_id.has_value()) {
-    specific_id = callee_type.specific_id;
+  // if (!specific_id.has_value()) {
+  specific_id = callee_type.specific_id;
+  // }
+  if (callee_type.specific_id.has_value()) {
+    DoNothing();
   }
   callee_id =
       BuildNameRef(context, loc_id, function.name_id, callee_id, specific_id);
