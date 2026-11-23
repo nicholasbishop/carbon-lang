@@ -124,6 +124,14 @@ class CarbonExternalASTSource : public SemIR::ReadOnlyASTSource {
       const clang::DeclContext* decl_context, clang::DeclarationName decl_name,
       const clang::DeclContext* original_decl_context) -> bool override;
 
+  auto LoadExternalSpecializations(const clang::Decl* D, bool OnlyPartial)
+      -> bool override {
+    // TODO
+    (void)D;
+    (void)OnlyPartial;
+    return false;
+  }
+
   auto LoadExternalSpecializations(
       const clang::Decl* decl,
       llvm::ArrayRef<clang::TemplateArgument> template_args) -> bool override {
